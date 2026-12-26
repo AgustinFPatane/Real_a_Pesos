@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Real en pesos</title>
+<meta name="description" content="Calculadora de reales a pesos argentinos con las cotizaciones de apps con Pix y tarjeta en dólares.">
+<meta name="theme-color" content="#00623b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Real">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--green:light-dark(#00623b,#063b26);--sheet:light-dark(#fff,#0c1712);--ink:light-dark(#10241a,#eef5f0);--soft:light-dark(#52655a,#a3b5aa);--line:light-dark(#dfe7e2,#22332a);--pick:light-dark(#e4f2ea,#143524);--mark:light-dark(#00623b,#ffe04a);--yellow:#ffe04a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;background:var(--sheet);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+.wrap{max-width:560px;margin:0 auto;padding:0 max(20px,env(safe-area-inset-right)) 0 max(20px,env(safe-area-inset-left))}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.top{background:var(--green);color:#fff;padding:calc(env(safe-area-inset-top) + 16px) 0 24px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:17px;font-weight:600}
+#refresh{width:44px;height:44px;margin-right:-10px;border:0;background:none;display:grid;place-items:center;border-radius:12px;cursor:pointer}
+#refresh[aria-busy=true] svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0;border:0;padding:0}
+.seg button{min-height:44px;border:2px solid transparent;border-radius:12px;background:#ffffff2e;cursor:pointer}
+.seg button[aria-pressed=true]{border-color:var(--yellow);color:var(--yellow);font-weight:700}
+.amount{display:flex;align-items:center;gap:10px;background:#ffffff1f;border-radius:14px;padding:4px 16px}
+.amount:focus-within{outline:3px solid var(--yellow)}
+.amount span{font-size:24px;opacity:.85}
+.amount input{flex:1;width:100%;border:0;background:none;outline:0;font-size:32px;font-weight:600;padding:8px 0;font-variant-numeric:tabular-nums}
+#out{display:block;margin-top:16px;color:var(--yellow);font-size:clamp(30px,11vw,48px);line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#with{margin:6px 0 0;opacity:.88}
+
+.list{padding-top:20px;padding-bottom:calc(env(safe-area-inset-bottom) + 28px)}
+h2{margin:0 0 2px;font-size:17px}
+#status{margin:0 0 10px;color:var(--soft);font-size:14px}
+#status.old{color:light-dark(#9a4a00,#ffb86b);font-weight:600}
+ul{list-style:none;margin:0 -12px;padding:0}
+li+li{border-top:1px solid var(--line)}
+li button{width:100%;min-height:60px;display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 12px;border:0;background:none;text-align:left;cursor:pointer;border-radius:12px}
+li button[aria-pressed=true]{background:var(--pick)}
+li i{width:20px;height:20px;border:2px solid var(--soft);border-radius:50%}
+li [aria-pressed=true] i{border:6px solid var(--mark)}
+li b,li small{display:block}
+li small{color:var(--soft);font-size:13px}
+li .price{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.dollar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.dollar small{display:block;color:var(--soft);font-size:13px}
+select{min-height:44px;padding:0 12px;border:1px solid var(--soft);border-radius:12px;background:var(--sheet);flex:none}
+.src{margin:20px 0 0;color:var(--soft);font-size:13px}
+.src a{color:inherit}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="bar"><h1>Real en pesos</h1>
+    <button id="refresh" type="button" aria-label="Actualizar cotizaciones"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7L20 8.5"/><path d="M20 3.5v5h-5"/></svg></button></div>
+  <div class="seg" role="group" aria-label="Moneda que ingresás">
+    <button type="button" data-cur="BRL">Reales</button><button type="button" data-cur="ARS">Pesos</button></div>
+  <label class="amount"><span id="sign">R$</span><input id="amount" type="text" inputmode="decimal" autocomplete="off" maxlength="14" enterkeyhint="done" aria-label="Monto"></label>
+  <output id="out" for="amount">–</output>
+  <p id="with">Buscando cotizaciones…</p>
+</div></header>
+
+<main class="wrap list">
+  <h2>Cuánto cuesta 1 real</h2>
+  <p id="status" role="status"></p>
+  <ul id="rows"></ul>
+  <div class="dollar"><label for="dollar">Dólar de referencia<small>Para las opciones que debitan dólares</small></label>
+    <select id="dollar"><option>MEP</option><option>Oficial</option><option>Blue</option><option>Cripto</option></select></div>
+  <p class="src">Datos de <a href="https://criptoya.com/">CriptoYa</a> y <a href="https://frankfurter.dev/">Frankfurter</a>. Son de referencia: confirmá el precio final en la app antes de pagar.</p>
+</main>
+
+<script>
+{
+  // Para sumar una app: su id en https://criptoya.com/api/pix, el nombre y, si hace falta, una aclaración.
+  const APPS = [
+    ["mercadopago", "Mercado Pago"], ["brubank", "Brubank USD"], ["cocos", "Cocos"], ["belopix", "Belo"],
+    ["personalpay", "Personal Pay"], ["lemoncashpix", "Lemon"], ["dolarapp", "ARQ", "antes DolarApp"],
+  ];
+  const URLS = {
+    pix: "https://criptoya.com/api/pix",
+    dolar: "https://criptoya.com/api/dolar",
+    brl: "https://api.frankfurter.dev/v2/rates?base=USD&quotes=BRL",
+  };
+  const MIN = 60000, DAY = 1440 * MIN;
+  const $ = id => document.getElementById(id);
+
+  // Guardado local: si el navegador no lo permite, la página funciona igual pero sin memoria.
+  const read = (key, fallback) => { try { return { ...fallback, ...JSON.parse(localStorage.getItem(key)) }; } catch { return fallback; } };
+  const write = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+  const prefs = read("real:prefs", { amount: "100", cur: "BRL", pick: null, dollar: "MEP" });
+  const data = read("real:data", {}); // { pix: {at, value}, dolar: {at, value}, brl: {at, value} }
+  let loading = false, failed = false;
+
+  const num = (v, d) => new Intl.NumberFormat("es-AR", { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+  const ars = v => "$ " + num(v, v < 1000 ? 2 : 0);
+  const brl = v => "R$ " + num(v, 2);
+  const pos = v => (Number(v) > 0 ? Number(v) : 0);
+
+  // Acepta 1.250,50 · 1250,50 · 1250.50 · 1.250 (mil doscientos cincuenta)
+  const parse = text => {
+    let s = text.replace(/[^\d.,]/g, "");
+    if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+    else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, "");
+    return pos(parseFloat(s));
+  };
+
+  // Cada consulta convierte la respuesta a lo mínimo necesario y falla si no trae datos útiles.
+  const PICKERS = {
+    pix(j) {
+      const out = {};
+      for (const [id] of APPS) {
+        const a = j?.[id]?.["BRL-ARS"], u = j?.[id]?.["USD-BRL"];
+        if (pos(a?.ask)) out[id] = { ars: pos(a.ask), at: pos(a.time) * 1000 };
+        else if (pos(u?.ask)) out[id] = { brl: pos(u.ask), at: pos(u.time) * 1000 };
+      }
+      if (!Object.keys(out).length) throw new Error("sin cotizaciones Pix");
+      return out;
+    },
+    dolar(j) {
+      const out = {
+        MEP: pos(j?.mep?.al30?.ci?.price) || pos(j?.mep?.al30?.["24hs"]?.price),
+        Oficial: pos(j?.oficial?.ask), Blue: pos(j?.blue?.ask), Cripto: pos(j?.cripto?.usdt?.ask),
+      };
+      if (!Object.values(out).some(Boolean)) throw new Error("sin dólar");
+      return out;
+    },
+    brl(j) {
+      const rate = pos(j?.[0]?.rate);
+      if (!rate) throw new Error("sin USD/BRL");
+      return rate;
+    },
+  };
+
+  async function load() {
+    if (loading) return;
+    loading = true; draw();
+    const results = await Promise.allSettled(Object.keys(URLS).map(async key => {
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 12000);
+      try {
+        const r = await fetch(URLS[key], { signal: ctl.signal, cache: "no-store" });
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        data[key] = { at: Date.now(), value: PICKERS[key](await r.json()) };
+      } finally { clearTimeout(timer); }
+    }));
+    failed = results.some(r => r.status === "rejected");
+    loading = false;
+    write("real:data", data); draw();
+  }
+
+  // Precio de 1 real en pesos para cada opción, de la más barata a la más cara.
+  function options() {
+    const usd = data.dolar?.value?.[prefs.dollar] || 0, rows = [];
+    const viaUsd = rate => "USD a " + brl(rate) + " · " + prefs.dollar + " $ " + num(usd, 0);
+    if (usd && data.brl?.value) rows.push({ id: "card", name: "Tarjeta en USD", note: viaUsd(data.brl.value), price: usd / data.brl.value });
+    for (const [id, name, extra] of APPS) {
+      const q = data.pix?.value?.[id];
+      if (!q) continue;
+      const notes = [];
+      if (extra) notes.push(extra);
+      if (q.brl) notes.push(viaUsd(q.brl));
+      if (q.at && data.pix.at - q.at > DAY) notes.push("precio del " + new Date(q.at).toLocaleDateString("es-AR", { day: "numeric", month: "numeric" }));
+      if (q.ars) rows.push({ id, name, note: notes.join(" · "), price: q.ars });
+      else if (usd) rows.push({ id, name, note: notes.join(" · "), price: usd / q.brl });
+    }
+    return rows.sort((a, b) => a.price - b.price);
+  }
+
+  function ago(ms) {
+    const m = Math.floor(ms / MIN);
+    if (m < 1) return "recién";
+    if (m < 60) return "hace " + m + " min";
+    if (m < 1440) return "hace " + Math.floor(m / 60) + " h";
+    const d = Math.floor(m / 1440);
+    return "hace " + d + (d === 1 ? " día" : " días");
+  }
+
+  const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
+
+  function drawStatus() {
+    const times = [data.pix?.at, data.dolar?.at].filter(Boolean), at = times.length ? Math.min(...times) : 0;
+    const offline = !navigator.onLine, late = at > 0 && Date.now() - at > 60 * MIN;
+    let text = "";
+    if (loading && !at) text = "Buscando cotizaciones…";
+    else if (!at) text = offline ? "Sin conexión. Abrila una vez con internet para guardar las cotizaciones." : "No se pudieron cargar las cotizaciones. Tocá actualizar para reintentar.";
+    else if (offline) text = "Sin conexión. Cotizaciones de " + ago(Date.now() - at);
+    else if (failed && !loading) text = "No se pudo actualizar todo. Cotizaciones de " + ago(Date.now() - at);
+    else text = "Actualizado " + ago(Date.now() - at);
+    text = text.replace("de recién", "de recién, guardadas");
+    if ($("status").textContent !== text) $("status").textContent = text;
+    $("status").className = !loading && (offline || failed || late) ? "old" : "";
+  }
+
+  function draw() {
+    const rows = options(), chosen = rows.find(r => r.id === prefs.pick) ?? rows[0], fromBrl = prefs.cur === "BRL", v = parse(prefs.amount);
+    document.querySelectorAll("[data-cur]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.cur === prefs.cur)));
+    $("sign").textContent = fromBrl ? "R$" : "$";
+    $("refresh").setAttribute("aria-busy", String(loading));
+    $("dollar").value = prefs.dollar;
+    if (chosen) {
+      $("out").textContent = fromBrl ? ars(v * chosen.price) : brl(v / chosen.price);
+      $("with").textContent = "con " + chosen.name + ", a " + ars(chosen.price) + " por real";
+    } else {
+      $("out").textContent = "–";
+      $("with").textContent = loading ? "Buscando cotizaciones…" : "Todavía no hay cotizaciones";
+    }
+    const focused = document.activeElement?.dataset?.id;
+    $("rows").replaceChildren(...rows.map((r, i) => {
+      const li = el("li"), b = el("button"), name = el("span"), price = el("span", "", "price");
+      b.type = "button"; b.dataset.id = r.id; b.setAttribute("aria-pressed", String(r === chosen));
+      name.append(el("b", r.name)); if (r.note) name.append(el("small", r.note));
+      price.append(el("b", ars(r.price)), el("small", i ? "+" + num((r.price / rows[0].price - 1) * 100, 1) + " %" : "más barato"));
+      b.append(el("i"), name, price); li.append(b); return li;
+    }));
+    if (focused) $("rows").querySelector(`[data-id="${focused}"]`)?.focus({ preventScroll: true });
+    drawStatus();
+  }
+
+  const set = patch => { Object.assign(prefs, patch); write("real:prefs", prefs); draw(); };
+  $("amount").value = prefs.amount;
+  $("amount").addEventListener("input", e => {
+    const clean = e.target.value.replace(/[^\d.,]/g, "");
+    if (clean !== e.target.value) e.target.value = clean;
+    set({ amount: clean });
+  });
+  $("amount").addEventListener("focus", e => setTimeout(() => e.target.select(), 0));
+  $("amount").addEventListener("keydown", e => { if (e.key === "Enter") e.target.blur(); });
+  document.querySelectorAll("[data-cur]").forEach(b => b.addEventListener("click", () => set({ cur: b.dataset.cur })));
+  $("rows").addEventListener("click", e => { const b = e.target.closest("[data-id]"); if (b) set({ pick: b.dataset.id }); });
+  $("dollar").addEventListener("change", e => set({ dollar: e.target.value }));
+  $("refresh").addEventListener("click", load);
+
+  const stale = () => failed || Date.now() - Math.min(data.pix?.at || 0, data.dolar?.at || 0) > 5 * MIN;
+  addEventListener("online", load);
+  addEventListener("offline", drawStatus);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { drawStatus(); if (navigator.onLine && stale()) load(); } });
+  setInterval(drawStatus, 30000);
+
+  draw();
+  if (navigator.onLine) load();
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
